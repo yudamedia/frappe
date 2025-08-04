@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html data-theme-mode="{{ desk_theme.lower() }}" data-theme="{{ desk_theme.lower() }}" dir={{ layout_direction }} lang="{{ lang }}">
+	<head>
+		<meta charset="UTF-8">
+		<!-- Chrome, Firefox OS and Opera -->
+		<meta name="theme-color" content="#0089FF">
+		<!-- Windows Phone -->
+		<meta name="msapplication-navbutton-color" content="#0089FF">
+		<!-- iOS Safari -->
+		<meta name="apple-mobile-web-app-status-bar-style" content="#0089FF">
+		<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+		<meta content="utf-8" http-equiv="encoding">
+		<meta name="author" content="">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0,
+			maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, minimal-ui">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="white">
+		<meta name="mobile-web-app-capable" content="yes">
+		<title>{{ app_name }}</title>
+		<link rel="shortcut icon"
+			href="{{ favicon or "/assets/frappe/images/frappe-favicon.svg" }}" type="image/x-icon">
+		<link rel="icon"
+			href="{{ favicon or "/assets/frappe/images/frappe-favicon.svg" }}" type="image/x-icon">
+		{% for include in include_css -%}
+		{{ include_style(include) }}
+		{%- endfor -%}
+
+		<style>
+			.new-layout-container {
+				display: flex;
+				height: 100vh;
+				overflow: hidden;
+			}
+			
+			.left-sidebar {
+				width: 260px;
+				min-width: 260px;
+				background: var(--bg-color);
+				/* border-right: 1px solid var(--border-color); */
+				display: flex;
+				flex-direction: column;
+				transition: width 0.3s ease;
+				z-index: 1000;
+			}
+			
+			.left-sidebar.collapsed {
+				width: 60px;
+				min-width: 60px;
+			}
+			
+			/* Instead of hiding, show condensed versions when collapsed */
+			.left-sidebar.collapsed .sidebar-header .app-logo {
+				max-height: 50px;
+				max-width: 50px;
+				transition: all 0.3s ease;
+			}
+			
+			.left-sidebar.collapsed .sidebar-header {
+				padding: 8px;
+				display: flex;
+				justify-content: center;
+				align-items: center;
+			}
+			
+			.left-sidebar.collapsed .sidebar-header .navbar-brand {
+				margin: 0;
+				width: 100%;
+				justify-content: center;
+			}
+			
+			/* Show condensed menu instead of hiding completely */
+			.left-sidebar.collapsed .sidebar-content .layout-side-section {
+				display: block;
+				opacity: 1;
+				visibility: visible;
+			}
+			
+			/* Hide section labels and text in collapsed state */
+			.left-sidebar.collapsed .standard-sidebar-label,
+			.left-sidebar.collapsed .sidebar-item-label {
+				display: none;
+			}
+			
+			/* Style menu items for collapsed state */
+			.left-sidebar.collapsed .desk-sidebar-item.standard-sidebar-item {
+				padding: 8px 0;
+				margin: 4px 0;
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				min-height: 40px;
+			}
+			
+			.left-sidebar.collapsed .sidebar-item-icon {
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				width: 40px;
+				height: 40px;
+				border-radius: 6px;
+				transition: background-color 0.2s ease;
+			}
+			
+			.left-sidebar.collapsed .sidebar-item-icon:hover {
+				background-color: var(--bg-light-gray);
+			}
+			
+			/* Style the actual icons */
+			.left-sidebar.collapsed .sidebar-item-icon svg,
+			.left-sidebar.collapsed .sidebar-item-icon .indicator {
+				width: 20px;
+				height: 20px;
+			}
+			
+			/* Hide nested/child items in collapsed state */
+			.left-sidebar.collapsed .sidebar-child-item,
+			.left-sidebar.collapsed .nested-container .sidebar-item-container {
+				display: none;
+			}
+			
+			/* Hide sidebar controls in collapsed state */
+			.left-sidebar.collapsed .sidebar-item-control {
+				display: none;
+			}
+			
+			/* Adjust standard sidebar sections */
+			.left-sidebar.collapsed .standard-sidebar-section {
+				margin-bottom: 8px;
+			}
+			
+			/* Tooltip support for collapsed sidebar */
+			.left-sidebar.collapsed .sidebar-item-icon {
+				position: relative;
+			}
+			
+			.left-sidebar.collapsed .sidebar-tooltip {
+				position: absolute;
+				left: 55px;
+				top: 50%;
+				transform: translateY(-50%);
+				background: var(--tooltip-bg, #333);
+				color: var(--tooltip-color, white);
+				padding: 6px 12px;
+				border-radius: 4px;
+				font-size: 12px;
+				white-space: nowrap;
+				opacity: 0;
+				visibility: hidden;
+				transition: opacity 0.2s ease;
+				z-index: 1000;
+				pointer-events: none;
+			}
+			
+			.left-sidebar.collapsed .sidebar-item-icon:hover .sidebar-tooltip {
+				opacity: 1;
+				visibility: visible;
+			}
+		</style>
+
+		<script>
+			// Enhanced sidebar functionality with tooltips - using vanilla JS
+			document.addEventListener('DOMContentLoaded', function() {
+				// Function to add/remove tooltips based on sidebar state
+				function updateSidebarTooltips() {
+					const sidebar = document.getElementById('left-sidebar');
+					const isCollapsed = sidebar && sidebar.classList.contains('collapsed');
+					
+					if (isCollapsed) {
+						// Add tooltips to menu items
+						const icons = document.querySelectorAll('.sidebar-item-icon');
+						icons.forEach(function(icon) {
+							const anchor = icon.closest('.item-anchor');
+							if (anchor) {
+								const title = anchor.getAttribute('title') || 
+									(anchor.querySelector('.sidebar-item-label') && 
+									 anchor.querySelector('.sidebar-item-label').textContent);
+								
+								if (title && !icon.querySelector('.sidebar-tooltip')) {
+									const tooltip = document.createElement('div');
+									tooltip.className = 'sidebar-tooltip';
+									tooltip.textContent = title;
+									icon.appendChild(tooltip);
+								}
+							}
+						});
+					} else {
+						// Remove tooltips when expanded
+						const tooltips = document.querySelectorAll('.sidebar-tooltip');
+						tooltips.forEach(function(tooltip) {
+							tooltip.remove();
+						});
+					}
+				}
+				
+				// Update tooltips when sidebar toggles
+				document.addEventListener('click', function(e) {
+					if (e.target && e.target.id === 'sidebar-toggle') {
+						// Delay to allow CSS transition to complete
+						setTimeout(updateSidebarTooltips, 100);
+					}
+				});
+				
+				// Initial tooltip setup
+				updateSidebarTooltips();
+				
+				// Update tooltips when workspace content changes
+				const observer = new MutationObserver(function() {
+					setTimeout(updateSidebarTooltips, 100);
+				});
+				
+				const deskSidebar = document.querySelector('.desk-sidebar');
+				if (deskSidebar) {
+					observer.observe(deskSidebar, {
+						childList: true,
+						subtree: true
+					});
+				}
+			});
+		</script>
+
+		<style>
+			.sidebar-header {
+				padding: 1px;
+				/* border-bottom: 1px solid var(--border-color); */
+				flex-shrink: 0;
+			}
+			
+			.sidebar-header .navbar-brand {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				text-decoration: none;
+				margin-right: 0 !important;
+			}
+			
+			.sidebar-header .app-logo {
+				max-height: 100px;
+				transition: all 0.3s ease;
+				object-fit: contain;
+			}
+			
+			.sidebar-content {
+				flex: 1;
+				overflow-y: auto;
+				overflow-x: hidden;
+			}
+			
+			.sidebar-footer {
+				padding: 16px;
+				border-top: 1px solid var(--border-color);
+				flex-shrink: 0;
+			}
+			
+			.main-content {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+				min-width: 0;
+			}
+			
+			.main-navbar {
+				flex-shrink: 0;
+				/* border-bottom: 1px solid var(--border-color); */
+			}
+			
+			.main-body {
+				flex: 1;
+				overflow: auto;
+			}
+			
+
+			
+			/* Sidebar toggle buttons */
+			.mobile-sidebar-toggle,
+			.desktop-sidebar-toggle {
+				display: flex !important;
+				align-items: center;
+				justify-content: center;
+				cursor: pointer;
+				transition: background-color 0.2s ease;
+			}
+			
+			.mobile-sidebar-toggle:hover,
+			.desktop-sidebar-toggle:hover {
+				background-color: var(--btn-default-bg) !important;
+				border-radius: 4px;
+			}
+			
+			/* Workspace editing functionality for global sidebar - apply when desk-sidebar exists */
+			#left-sidebar .layout-side-section-content:has(.desk-sidebar) {
+				padding-right: 15px;
+			}
+			
+			/* Force hide all editing controls by default when workspace sidebar is present */
+			#left-sidebar .desk-sidebar .drag-handle,
+			#left-sidebar .desk-sidebar .setting-btn,
+			#left-sidebar .desk-sidebar .duplicate-page,
+			#left-sidebar .desk-sidebar .unhide-workspace-btn {
+				display: none !important;
+			}
+			
+			/* Ensure hidden items stay hidden by default when workspace sidebar exists */
+			#left-sidebar .desk-sidebar .sidebar-item-container[item-is-hidden="1"],
+			#left-sidebar .desk-sidebar .sidebar-item-container[item-is-hidden="true"] {
+				display: none !important;
+				opacity: 0.4;
+			}
+			
+			/* Additional fallback - hide any container that has the 'hidden' class */
+			#left-sidebar .desk-sidebar .sidebar-item-container.hidden {
+				display: none !important;
+			}
+			
+			/* Standard sidebar item styles for workspace sidebar */
+			#left-sidebar .desk-sidebar .standard-sidebar-item {
+				justify-content: space-between;
+				padding: 5px;
+			}
+			
+			#left-sidebar .desk-sidebar .standard-sidebar-item .sidebar-item-control > * {
+				align-self: center;
+				margin-left: 3px;
+				box-shadow: none;
+			}
+			
+			#left-sidebar .desk-sidebar .standard-sidebar-item .sidebar-item-control .drop-icon {
+				padding: 0px 12px 0px 2px;
+			}
+			
+			/* Sidebar item container styles for workspace sidebar */
+			#left-sidebar .desk-sidebar .sidebar-item-container {
+				position: relative;
+				margin-left: -2px;
+			}
+			
+			#left-sidebar .desk-sidebar .sidebar-item-container[item-is-hidden="1"],
+			#left-sidebar .desk-sidebar .sidebar-item-container[item-is-hidden="true"] {
+				display: none;
+				opacity: 0.4;
+			}
+			
+			#left-sidebar .desk-sidebar .sidebar-item-container[item-is-hidden="1"]:hover,
+			#left-sidebar .desk-sidebar .sidebar-item-container[item-is-hidden="true"]:hover {
+				opacity: 1;
+			}
+			
+			#left-sidebar .desk-sidebar .sidebar-item-container .sidebar-item-container {
+				margin-left: 10px;
+			}
+			
+			#left-sidebar .desk-sidebar .sidebar-item-container .sidebar-item-container .standard-sidebar-item {
+				justify-content: start;
+			}
+			
+			/* Show hidden workspaces mode */
+			#left-sidebar .desk-sidebar.show-hidden-workspaces .unhide-workspace-btn {
+				display: none;
+			}
+			
+			#left-sidebar .desk-sidebar.show-hidden-workspaces .standard-sidebar-section {
+				display: block;
+			}
+			
+			#left-sidebar .desk-sidebar.show-hidden-workspaces .sidebar-item-container[item-is-hidden="1"],
+			#left-sidebar .desk-sidebar.show-hidden-workspaces .sidebar-item-container[item-is-hidden="true"] {
+				display: block !important;
+			}
+			
+			#left-sidebar .desk-sidebar.show-hidden-workspaces .sidebar-item-container[item-is-hidden="0"] .drop-icon {
+				display: inline-block;
+			}
+			
+			#left-sidebar .desk-sidebar.show-hidden-workspaces .show-in-edit-mode {
+				display: block !important;
+			}
+			
+			#left-sidebar .desk-sidebar.show-hidden-workspaces .show-in-edit-mode.drop-icon {
+				display: inline-block !important;
+			}
+			
+			/* Edit mode controls - override the !important rules when in edit mode */
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item:hover .drag-handle,
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item.selected .drag-handle {
+				display: inline-block !important;
+				background-color: var(--bg-color);
+				cursor: all-scroll;
+				cursor: grabbing;
+			}
+			
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item:hover .setting-btn,
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item:hover .duplicate-page,
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item:hover .unhide-workspace-btn,
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item.selected .setting-btn,
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item.selected .duplicate-page,
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item.selected .unhide-workspace-btn {
+				display: inline-block !important;
+				margin-right: 8px;
+			}
+			
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item:hover .drop-icon,
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item.selected .drop-icon {
+				padding: 10px 8px 10px 2px;
+				margin-left: -8px;
+			}
+			
+			#left-sidebar .desk-sidebar .standard-sidebar-section.show-control .desk-sidebar-item.standard-sidebar-item .block-click {
+				pointer-events: none;
+			}
+			
+			@media (max-width: 768px) {
+				.left-sidebar {
+					position: fixed;
+					left: -260px;
+					height: 100vh;
+					top: 0;
+					transition: left 0.3s ease;
+				}
+				
+				.left-sidebar.mobile-open {
+					left: 0;
+				}
+				
+				.mobile-sidebar-overlay {
+					position: fixed;
+					top: 0;
+					left: 0;
+					right: 0;
+					bottom: 0;
+					background: rgba(0, 0, 0, 0.5);
+					z-index: 999;
+					display: none;
+				}
+				
+				.mobile-sidebar-overlay.active {
+					display: block;
+				}
+			}
+		</style>
+
+		{% if lang == "eo" %}
+		<script type="text/javascript">
+			var _jipt = [];
+			_jipt.push(['project', 'frappe']);
+		</script>
+		<script type="text/javascript" src="https://cdn.crowdin.com/jipt/jipt.js"></script>
+		{% endif %}
+	</head>
+	<body>
+		{% include "templates/includes/splash_screen.html" %}
+		
+		<div class="new-layout-container">
+			<!-- Full Height Left Sidebar -->
+			<aside class="left-sidebar" id="left-sidebar">
+				<!-- Logo/Brand at top -->
+				<div class="sidebar-header">
+					<a class="navbar-brand navbar-home" href="/app">
+						<img class="app-logo" src="{{ app_logo or '/assets/frappe/images/frappe-framework-logo.svg' }}" alt="Frappe">
+					</a>
+				</div>
+				
+				<!-- Navigation content -->
+				<div class="sidebar-content">
+					<div class="layout-side-section-content">
+						<!-- Current sidebar content will be moved here -->
+					</div>
+				</div>
+				
+				<!-- Footer area (can be used for additional features) -->
+				<div class="sidebar-footer" style="display: none;">
+					<!-- Footer area available for future features -->
+				</div>
+			</aside>
+			
+			<!-- Main Content Area -->
+			<main class="main-content">
+				<!-- Navbar at top -->
+				<header class="main-navbar" id="main-navbar"></header>
+				
+				<!-- Main body content -->
+				<div class="main-body" id="body">
+					<!-- Existing page content goes here -->
+				</div>
+			</main>
+		</div>
+		
+		<!-- Mobile overlay -->
+		<div class="mobile-sidebar-overlay" id="mobile-overlay"></div>
+		
+		<div id="all-symbols" style="display:none"></div>
+		<div id="build-events-overlay"></div>
+
+		<script type="text/javascript">
+			window._version_number = "{{ build_version }}";
+			// browser support
+			window.app = true;
+			window.dev_server = {{ dev_server }};
+
+			if (!window.frappe) window.frappe = {};
+
+			frappe.boot = {{ boot | json }};
+			frappe._messages = frappe.boot["__messages"];
+			frappe.csrf_token = "{{ csrf_token }}";
+
+
+			{%- for path in include_icons -%}
+			fetch(`/assets/{{ path }}?v=${window._version_number}`, { credentials: "same-origin" })
+				.then((r) => r.text())
+				.then((svg) => {
+					let svg_container = document.getElementById("all-symbols");
+					svg_container.insertAdjacentHTML("beforeend", svg);
+				});
+			{%- endfor -%}
+		</script>
+
+	{% for include in include_js %}
+	{{ include_script(include) }}
+	{% endfor %}
+
+	{% include "templates/includes/app_analytics/google_analytics.html" %}
+
+		{% for sound in (sounds or []) %}
+		<audio preload="auto" id="sound-{{ sound.name }}" volume={{ sound.volume or 1 }}>
+			<source src="{{ sound.src }}"></source>
+		</audio>
+		{% endfor %}
+	</body>
+</html>
